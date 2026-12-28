@@ -1,0 +1,104 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Emily <info@emy.sh>
+Date: Mon, 28 Dec 2026 21:25:00 +0100
+Subject: [PATCH] remoteproc: qcom_q6v5_wcss_sec: share UserPD bootargs via SMEM on IPQ5332
+
+Signed-off-by: Emily <info@emy.sh>
+---
+--- a/drivers/remoteproc/qcom_q6v5_wcss_sec.c
++++ b/drivers/remoteproc/qcom_q6v5_wcss_sec.c
+@@ -12,7 +12,9 @@
+ #include <linux/mailbox/tmelcom-qmp.h>
+ #include <linux/of_reserved_mem.h>
+ #include <linux/platform_device.h>
++#include <linux/elf.h>
+ #include <linux/soc/qcom/mdt_loader.h>
++#include <linux/soc/qcom/smem.h>
+ 
+ #include "qcom_common.h"
+ #include "qcom_q6v5.h"
+@@ -137,6 +139,76 @@
+ }
+ 
+ 
++#define Q6_BOOTARGS_SMEM_ID		507
++#define Q6_HEARTBEAT_SMEM_ID		508
++#define Q6_BOOTARGS_SMEM_SIZE		4096
++#define Q6_REMOTE_PID			1
++#define Q6_BOOTARGS_VERSION2		2
++#define Q6_UPD_BOOTARGS_TYPE		0x2
++
++struct q6_userpd_bootargs {
++	u8 type;
++	u8 length;
++	u8 pid;
++	u32 bootaddr;
++	u32 data_size;
++} __packed;
++
++static void wcss_sec_share_bootargs(struct wcss_sec *wcss, struct rproc *rproc)
++{
++	const struct firmware *upd_fw;
++	const struct elf32_hdr *ehdr;
++	const struct elf32_phdr *phdrs;
++	phys_addr_t min_addr = PHYS_ADDR_MAX, max_addr = 0;
++	struct q6_userpd_bootargs upd = {};
++	u16 version = Q6_BOOTARGS_VERSION2;
++	u16 cnt = sizeof(upd);
++	size_t size;
++	void *ptr;
++	int i, ret;
++
++	if (wcss->desc->pasid != MPD_WCSS_PAS_ID || wcss->desc->use_tmelcom)
++		return;
++
++	ret = request_firmware(&upd_fw, "ath12k/IPQ5332/hw1.0/q6_fw1.mbn", wcss->dev);
++	if (ret)
++		return;
++
++	ehdr = (const struct elf32_hdr *)upd_fw->data;
++	phdrs = (const struct elf32_phdr *)(upd_fw->data + ehdr->e_phoff);
++	for (i = 0; i < ehdr->e_phnum; i++) {
++		if (phdrs[i].p_type != PT_LOAD || !phdrs[i].p_memsz)
++			continue;
++		if ((phdrs[i].p_flags & QCOM_MDT_TYPE_MASK) == QCOM_MDT_TYPE_HASH)
++			continue;
++		if (phdrs[i].p_paddr < min_addr)
++			min_addr = phdrs[i].p_paddr;
++		if (phdrs[i].p_paddr + phdrs[i].p_filesz > max_addr)
++			max_addr = phdrs[i].p_paddr + phdrs[i].p_filesz;
++	}
++
++	upd.type = Q6_UPD_BOOTARGS_TYPE;
++	upd.length = sizeof(upd) - 2;
++	upd.pid = 2;
++	upd.bootaddr = ehdr->e_entry;
++	upd.data_size = min_addr < max_addr ? max_addr - min_addr : 0;
++	release_firmware(upd_fw);
++
++	ret = qcom_smem_alloc(Q6_REMOTE_PID, Q6_BOOTARGS_SMEM_ID, Q6_BOOTARGS_SMEM_SIZE);
++	if (ret && ret != -EEXIST)
++		return;
++
++	ptr = qcom_smem_get(Q6_REMOTE_PID, Q6_BOOTARGS_SMEM_ID, &size);
++	if (IS_ERR(ptr))
++		return;
++
++	memcpy_toio(ptr, &version, sizeof(version));
++	memcpy_toio(ptr + 2, &cnt, sizeof(cnt));
++	memcpy_toio(ptr + 4, &upd, sizeof(upd));
++
++	qcom_smem_alloc(Q6_REMOTE_PID, Q6_HEARTBEAT_SMEM_ID, Q6_BOOTARGS_SMEM_SIZE);
++}
++
+ static int wcss_sec_load(struct rproc *rproc, const struct firmware *fw)
+ {
+ 	struct wcss_sec *wcss = rproc->priv;
+@@ -162,6 +234,7 @@
+ 			return ret;
+ 		}
+ 	} else {
++		wcss_sec_share_bootargs(wcss, rproc);
+ 		ret = qcom_mdt_load(dev, fw, rproc->firmware, wcss->desc->pasid, wcss->mem_region,
+ 				    wcss->mem_phys, wcss->mem_size, &wcss->mem_reloc);
+ 		if (ret)

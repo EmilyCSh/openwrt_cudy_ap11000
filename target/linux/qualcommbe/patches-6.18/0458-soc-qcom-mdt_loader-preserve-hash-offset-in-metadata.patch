@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Emily <info@emy.sh>
+Date: Mon, 28 Dec 2026 21:25:00 +0100
+Subject: [PATCH] soc: qcom: mdt_loader: preserve hash segment offset in metadata required by IPQ5332 QSEE PAS_INIT_IMAGE_V2 
+
+Signed-off-by: Emily <info@emy.sh>
+---
+--- a/drivers/soc/qcom/mdt_loader.c
++++ b/drivers/soc/qcom/mdt_loader.c
+@@ -197,32 +197,38 @@
+ 	ehdr_size = phdrs[0].p_filesz;
+ 	hash_size = phdrs[hash_segment].p_filesz;
+ 
+-	data = kmalloc(ehdr_size + hash_size, GFP_KERNEL);
+-	if (!data)
+-		return ERR_PTR(-ENOMEM);
+-
+-	/* Copy ELF header */
+-	memcpy(data, fw->data, ehdr_size);
+-
+ 	if (ehdr_size + hash_size == fw->size) {
+ 		/* Firmware is split and hash is packed following the ELF header */
+ 		hash_offset = phdrs[0].p_filesz;
++		data = kzalloc(ehdr_size + hash_size, GFP_KERNEL);
++		if (!data)
++			return ERR_PTR(-ENOMEM);
++		memcpy(data, fw->data, ehdr_size);
+ 		memcpy(data + ehdr_size, fw->data + hash_offset, hash_size);
++		*data_len = ehdr_size + hash_size;
+ 	} else if (phdrs[hash_segment].p_offset + hash_size <= fw->size) {
+-		/* Hash is in its own segment, but within the loaded file */
++		/* Preserve p_offset layout (ehdr + padding + hash) for IPQ5332 PAS_INIT_IMAGE_V2 */
+ 		hash_offset = phdrs[hash_segment].p_offset;
+-		memcpy(data + ehdr_size, fw->data + hash_offset, hash_size);
++		data = kzalloc(hash_offset + hash_size, GFP_KERNEL);
++		if (!data)
++			return ERR_PTR(-ENOMEM);
++		memcpy(data, fw->data, ehdr_size);
++		memcpy(data + hash_offset, fw->data + hash_offset, hash_size);
++		*data_len = hash_offset + hash_size;
+ 	} else {
+ 		/* Hash is in its own segment, beyond the loaded file */
++		data = kmalloc(ehdr_size + hash_size, GFP_KERNEL);
++		if (!data)
++			return ERR_PTR(-ENOMEM);
++		memcpy(data, fw->data, ehdr_size);
+ 		ret = mdt_load_split_segment(data + ehdr_size, phdrs, hash_segment, fw_name, dev);
+ 		if (ret) {
+ 			kfree(data);
+ 			return ERR_PTR(ret);
+ 		}
++		*data_len = ehdr_size + hash_size;
+ 	}
+ 
+-	*data_len = ehdr_size + hash_size;
+-
+ 	return data;
+ }
+ EXPORT_SYMBOL_GPL(qcom_mdt_read_metadata);
