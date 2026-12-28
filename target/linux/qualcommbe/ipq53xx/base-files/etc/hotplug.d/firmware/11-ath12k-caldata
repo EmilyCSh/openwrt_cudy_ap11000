@@ -7,6 +7,13 @@
 board=$(board_name)
 
 case "$FIRMWARE" in
+"ath12k/IPQ5332/hw1.0/cal-ahb-c000000.wifi.bin")
+	case "$board" in
+	cudy,ap11000)
+		caldata_extract "0:art" 0x1000 0xf800
+		;;
+	esac
+	;;
 "ath12k/QCN9274/hw2.0/cal-pci-0001:01:00.0.bin")
 	case "$board" in
 	cudy,ap11000)

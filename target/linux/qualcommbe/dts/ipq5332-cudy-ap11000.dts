@@ -211,6 +211,26 @@
 	};
 };
 
+&m3_dump {
+	status = "okay";
+};
+
+&q6_caldb_region {
+	status = "okay";
+};
+
+&q6_etr_region {
+	status = "okay";
+};
+
+&q6_region {
+	status = "okay";
+};
+
+&q6v5_wcss {
+	status = "okay";
+};
+
 &sleep_clk {
 	clock-frequency = <32000>;
 };
@@ -315,6 +335,11 @@
 			bias-pull-down;
 		};
 	};
+};
+
+&wifi0 {
+	qcom,calibration-variant = "Cudy-AP11000";
+	status = "okay";
 };
 
 &xo_board {

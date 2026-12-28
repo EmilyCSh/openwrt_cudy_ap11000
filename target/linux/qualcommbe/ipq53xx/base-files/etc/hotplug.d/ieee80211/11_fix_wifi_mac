@@ -5,7 +5,13 @@
 
 case $(board_name) in
 cudy,ap11000)
-	[ "${DEVPATH##*/}" = "phy0" ] && \
+	case "$DEVPATH" in
+	*c000000.wifi*)
 		macaddr_add "$(get_mac_label)" 2 > "/sys${DEVPATH}/macaddress"
+		;;
+	*0001:01:00.0*)
+		macaddr_add "$(get_mac_label)" 3 > "/sys${DEVPATH}/macaddress"
+		;;
+	esac
 	;;
 esac
