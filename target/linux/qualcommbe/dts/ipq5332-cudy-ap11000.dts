@@ -19,10 +19,10 @@
 
 	aliases {
 		serial0 = &blsp1_uart0;
-		led-boot = &led_status;
+		led-boot = &led_blue;
 		led-failsafe = &led_red;
-		led-running = &led_status;
-		led-upgrade = &led_blue;
+		led-running = &led_blue;
+		led-upgrade = &led_amber;
 	};
 
 	chosen {
@@ -47,21 +47,21 @@
 		pinctrl-0 = <&gpio_leds_default>;
 		pinctrl-names = "default";
 
-		led_status: led-0 {
-			color = <LED_COLOR_ID_GREEN>;
+		led_red: led-0 {
+			color = <LED_COLOR_ID_RED>;
 			function = LED_FUNCTION_STATUS;
 			gpios = <&tlmm 33 GPIO_ACTIVE_HIGH>;
+			default-state = "off";
 		};
 
 		led_blue: led-1 {
 			color = <LED_COLOR_ID_BLUE>;
 			function = LED_FUNCTION_STATUS;
 			gpios = <&tlmm 36 GPIO_ACTIVE_HIGH>;
-			default-state = "off";
 		};
 
-		led_red: led-2 {
-			color = <LED_COLOR_ID_RED>;
+		led_amber: led-2 {
+			color = <LED_COLOR_ID_AMBER>;
 			function = LED_FUNCTION_STATUS;
 			gpios = <&tlmm 39 GPIO_ACTIVE_HIGH>;
 			default-state = "off";
