@@ -1,0 +1,227 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Emily <info@emy.sh>
+Date: Mon, 28 Dec 2026 12:45:00 +0100
+Subject: [PATCH] net: ethernet: qualcomm: ppe: add IPQ5332 support
+
+Signed-off-by: Emily <info@emy.sh>
+---
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe.c
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe.c
+@@ -22,11 +22,20 @@
+ 
+ #define PPE_PORT_MAX		8
+ #define PPE_CLK_RATE		353000000
++#define IPQ5332_PPE_PORT_MAX	3
++#define IPQ5332_PPE_CLK_RATE	200000000
++
++struct ppe_soc_data {
++	unsigned long clk_rate;
++	unsigned int num_ports;
++	const struct icc_bulk_data *icc_data;
++	int num_icc;
++};
+ 
+ /* ICC clocks for enabling PPE device. The avg_bw and peak_bw with value 0
+  * will be updated by the clock rate of PPE.
+  */
+-static const struct icc_bulk_data ppe_icc_data[] = {
++static const struct icc_bulk_data ipq9574_ppe_icc_data[] = {
+ 	{
+ 		.name = "ppe",
+ 		.avg_bw = 0,
+@@ -62,6 +71,53 @@
+ 		.avg_bw = 533333,
+ 		.peak_bw = 533333,
+ 	},
++};
++
++static const struct icc_bulk_data ipq5332_ppe_icc_data[] = {
++	{
++		.name = "ppe",
++		.avg_bw = 0,
++		.peak_bw = 0,
++	},
++	{
++		.name = "ppe_cfg",
++		.avg_bw = 0,
++		.peak_bw = 0,
++	},
++	{
++		.name = "qos_gen",
++		.avg_bw = 6000,
++		.peak_bw = 6000,
++	},
++	{
++		.name = "timeout_ref",
++		.avg_bw = 6000,
++		.peak_bw = 6000,
++	},
++	{
++		.name = "snoc_0",
++		.avg_bw = 533333,
++		.peak_bw = 533333,
++	},
++	{
++		.name = "snoc_1",
++		.avg_bw = 533333,
++		.peak_bw = 533333,
++	},
++};
++
++static const struct ppe_soc_data ipq9574_ppe_data = {
++	.clk_rate = PPE_CLK_RATE,
++	.num_ports = PPE_PORT_MAX,
++	.icc_data = ipq9574_ppe_icc_data,
++	.num_icc = ARRAY_SIZE(ipq9574_ppe_icc_data),
++};
++
++static const struct ppe_soc_data ipq5332_ppe_data = {
++	.clk_rate = IPQ5332_PPE_CLK_RATE,
++	.num_ports = IPQ5332_PPE_PORT_MAX,
++	.icc_data = ipq5332_ppe_icc_data,
++	.num_icc = ARRAY_SIZE(ipq5332_ppe_icc_data),
+ };
+ 
+ static const struct regmap_range ppe_readable_ranges[] = {
+@@ -111,7 +167,8 @@
+ 	.fast_io = true,
+ };
+ 
+-static int ppe_clock_init_and_reset(struct ppe_device *ppe_dev)
++static int ppe_clock_init_and_reset(struct ppe_device *ppe_dev,
++				    const struct icc_bulk_data *icc_data)
+ {
+ 	unsigned long ppe_rate = ppe_dev->clk_rate;
+ 	struct device *dev = ppe_dev->dev;
+@@ -121,15 +178,15 @@
+ 	int ret, i;
+ 
+ 	for (i = 0; i < ppe_dev->num_icc_paths; i++) {
+-		ppe_dev->icc_paths[i].name = ppe_icc_data[i].name;
+-		ppe_dev->icc_paths[i].avg_bw = ppe_icc_data[i].avg_bw ? :
++		ppe_dev->icc_paths[i].name = icc_data[i].name;
++		ppe_dev->icc_paths[i].avg_bw = icc_data[i].avg_bw ? :
+ 					       Bps_to_icc(ppe_rate);
+ 
+ 		/* PPE does not have an explicit peak bandwidth requirement,
+ 		 * so set the peak bandwidth to be equal to the average
+ 		 * bandwidth.
+ 		 */
+-		ppe_dev->icc_paths[i].peak_bw = ppe_icc_data[i].peak_bw ? :
++		ppe_dev->icc_paths[i].peak_bw = icc_data[i].peak_bw ? :
+ 						Bps_to_icc(ppe_rate);
+ 	}
+ 
+@@ -175,12 +232,17 @@
+ 
+ static int qcom_ppe_probe(struct platform_device *pdev)
+ {
++	const struct ppe_soc_data *soc_data;
+ 	struct device *dev = &pdev->dev;
+ 	struct ppe_device *ppe_dev;
+ 	void __iomem *base;
+ 	int ret, num_icc;
+ 
+-	num_icc = ARRAY_SIZE(ppe_icc_data);
++	soc_data = of_device_get_match_data(dev);
++	if (!soc_data)
++		return -EINVAL;
++
++	num_icc = soc_data->num_icc;
+ 	ppe_dev = devm_kzalloc(dev, struct_size(ppe_dev, icc_paths, num_icc),
+ 			       GFP_KERNEL);
+ 	if (!ppe_dev)
+@@ -195,11 +257,11 @@
+ 		return dev_err_probe(dev, PTR_ERR(ppe_dev->regmap),
+ 				     "PPE initialize regmap failed\n");
+ 	ppe_dev->dev = dev;
+-	ppe_dev->clk_rate = PPE_CLK_RATE;
+-	ppe_dev->num_ports = PPE_PORT_MAX;
++	ppe_dev->clk_rate = soc_data->clk_rate;
++	ppe_dev->num_ports = soc_data->num_ports;
+ 	ppe_dev->num_icc_paths = num_icc;
+ 
+-	ret = ppe_clock_init_and_reset(ppe_dev);
++	ret = ppe_clock_init_and_reset(ppe_dev, soc_data->icc_data);
+ 	if (ret)
+ 		return dev_err_probe(dev, ret, "PPE clock config failed\n");
+ 
+@@ -235,7 +297,8 @@
+ }
+ 
+ static const struct of_device_id qcom_ppe_of_match[] = {
+-	{ .compatible = "qcom,ipq9574-ppe" },
++	{ .compatible = "qcom,ipq5332-ppe", .data = &ipq5332_ppe_data },
++	{ .compatible = "qcom,ipq9574-ppe", .data = &ipq9574_ppe_data },
+ 	{}
+ };
+ MODULE_DEVICE_TABLE(of, qcom_ppe_of_match);
+--- a/drivers/net/ethernet/qualcomm/ppe/edma.c
++++ b/drivers/net/ethernet/qualcomm/ppe/edma.c
+@@ -121,6 +121,45 @@
+ 	.tx = &ipq9574_tx_ring_info,
+ 	.txcmpl = &ipq9574_txcmpl_ring_info,
+ 	.max_ports = 6,
++	.napi_budget_rx = 32,
++	.napi_budget_tx = 512,
++};
++
++/* Rx Fill ring info for IPQ5332. */
++static struct edma_ring_info ipq5332_rxfill_ring_info = {
++	.max_rings = 8,
++	.ring_start = 0,
++	.num_rings = 4,
++};
++
++/* Rx ring info for IPQ5332. */
++static struct edma_ring_info ipq5332_rx_ring_info = {
++	.max_rings = 16,
++	.ring_start = 8,
++	.num_rings = 4,
++};
++
++/* Tx ring info for IPQ5332. */
++static struct edma_ring_info ipq5332_tx_ring_info = {
++	.max_rings = 24,
++	.ring_start = 8,
++	.num_rings = 8,
++};
++
++/* Tx complete ring info for IPQ5332. */
++static struct edma_ring_info ipq5332_txcmpl_ring_info = {
++	.max_rings = 24,
++	.ring_start = 8,
++	.num_rings = 8,
++};
++
++/* HW info for IPQ5332. */
++static struct edma_hw_info ipq5332_hw_info = {
++	.rxfill = &ipq5332_rxfill_ring_info,
++	.rx = &ipq5332_rx_ring_info,
++	.tx = &ipq5332_tx_ring_info,
++	.txcmpl = &ipq5332_txcmpl_ring_info,
++	.max_ports = 2,
+ 	.napi_budget_rx = 32,
+ 	.napi_budget_tx = 512,
+ };
+@@ -608,7 +647,7 @@
+ 	struct device_node *edma_np;
+ 
+ 	edma_np = of_get_child_by_name(dev->of_node, EDMA_NODE_NAME);
+-	edma_hw_rst = of_reset_control_get_exclusive(edma_np, NULL);
++	edma_hw_rst = of_reset_control_array_get_exclusive(edma_np);
+ 	if (IS_ERR(edma_hw_rst)) {
+ 		of_node_put(edma_np);
+ 		return PTR_ERR(edma_hw_rst);
+@@ -869,7 +908,10 @@
+ 	if (!edma_ctx)
+ 		return -ENOMEM;
+ 
+-	edma_ctx->hw_info = &ipq9574_hw_info;
++	if (of_device_is_compatible(dev->of_node, "qcom,ipq5332-ppe"))
++		edma_ctx->hw_info = &ipq5332_hw_info;
++	else
++		edma_ctx->hw_info = &ipq9574_hw_info;
+ 	edma_ctx->ppe_dev = ppe_dev;
+ 	edma_ctx->rx_buf_size = rx_buff_size;
+ 
