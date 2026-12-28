@@ -7,7 +7,7 @@ PKG_RELEASE:=2
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/EmilyCSh/firmware_qca-wireless.git
 PKG_SOURCE_DATE:=2026-12-28
-PKG_SOURCE_VERSION:=902732164a8ba3c5db0409b53fbf9f54bafbf0c2
+PKG_SOURCE_VERSION:=836b0e7293535e1c6b13b56083a064d5289d698f
 PKG_MIRROR_HASH:=skip
 PKG_FLAGS:=nonshared
 
@@ -203,10 +203,12 @@ define ipq-wifi-install-one
     $(call ipq-wifi-install-ath11-one-to,$(1),$(2),QCN6122/hw1.0),\
   $(if $(filter $(suffix $(1)),.QCN9074 .qcn9074),\
     $(call ipq-wifi-install-ath11-one-to,$(1),$(2),QCN9074/hw1.0),\
+  $(if $(filter $(suffix $(1)),.IPQ5332 .ipq5332),\
+    $(call ipq-wifi-install-ath12-one-to,$(1),$(2),IPQ5332/hw1.0),\
   $(if $(filter $(suffix $(1)),.QCN9274 .qcn9274),\
     $(call ipq-wifi-install-ath12-one-to,$(1),$(2),QCN9274/hw2.0),\
     $(error Unrecognized board-file suffix '$(suffix $(1))' for '$(1)')\
-  )))))))))))))
+  ))))))))))))))
 
 endef
 # Blank line required at end of above define due to foreach context
@@ -382,4 +384,18 @@ $(eval $(call generate-ipq-wifi-package,zyxel_nwa210ax,Zyxel NWA210AX))
 $(eval $(call generate-ipq-wifi-package,zyxel_scr50axe,Zyxel SCR50AXE))
 $(eval $(call generate-ipq-wifi-package,zyxel_wsq50,Zyxel WSQ50))
 
+define Package/ath12k-firmware-ipq5332
+  SECTION:=firmware
+  CATEGORY:=Firmware
+  DEPENDS:=@TARGET_qualcommbe_ipq53xx
+  TITLE:=IPQ5332 ath12k WCSS firmware
+endef
+
+define Package/ath12k-firmware-ipq5332/install
+	$(INSTALL_DIR) $(1)/lib/firmware/ath12k/IPQ5332/hw1.0
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/ipq5332/*.mbn \
+		$(1)/lib/firmware/ath12k/IPQ5332/hw1.0/
+endef
+
+$(eval $(call BuildPackage,ath12k-firmware-ipq5332))
 $(foreach PACKAGE,$(ALLWIFIPACKAGES),$(eval $(call BuildPackage,$(PACKAGE))))
