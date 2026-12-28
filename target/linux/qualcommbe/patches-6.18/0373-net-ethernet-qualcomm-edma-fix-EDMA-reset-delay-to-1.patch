@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Emily <info@emy.sh>
+Date: Mon, 28 Dec 2026 16:56:00 +0100
+Subject: [PATCH] net: ethernet: qualcomm: edma: fix EDMA reset delay to 100ms
+
+Signed-off-by: Emily <info@emy.sh>
+---
+--- a/drivers/net/ethernet/qualcomm/ppe/edma.c
++++ b/drivers/net/ethernet/qualcomm/ppe/edma.c
+@@ -616,10 +616,10 @@
+ 
+ 	/* 100ms delay is required by hardware to reset EDMA. */
+ 	reset_control_assert(edma_hw_rst);
+-	fsleep(100);
++	msleep(100);
+ 
+ 	reset_control_deassert(edma_hw_rst);
+-	fsleep(100);
++	msleep(100);
+ 
+ 	reset_control_put(edma_hw_rst);
+ 	dev_dbg(dev, "EDMA HW reset\n");
