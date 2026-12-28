@@ -33,10 +33,24 @@ ipq53xx_setup_wlan()
 	esac
 }
 
+ipq53xx_setup_macs()
+{
+	local board="$1"
+	local label_mac=""
+
+	case "$board" in
+	cudy,ap11000)
+		label_mac=$(mtd_get_mac_binary "bdinfo" 0xde00)
+		[ -n "$label_mac" ] && ucidef_set_label_macaddr "$label_mac"
+		;;
+	esac
+}
+
 board_config_update
 board=$(board_name)
 ipq53xx_setup_interfaces $board
 ipq53xx_setup_wlan $board
+ipq53xx_setup_macs $board
 board_config_flush
 
 exit 0
