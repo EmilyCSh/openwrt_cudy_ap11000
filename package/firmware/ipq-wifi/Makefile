@@ -5,10 +5,10 @@ PKG_NAME:=ipq-wifi
 PKG_RELEASE:=2
 
 PKG_SOURCE_PROTO:=git
-PKG_SOURCE_URL=$(PROJECT_GIT)/project/firmware/qca-wireless.git
-PKG_SOURCE_DATE:=2026-12-23
-PKG_SOURCE_VERSION:=80eebd66f1b910c5ea72a9e29f8dd9b259779b73
-PKG_MIRROR_HASH:=2a8b96438f8d4fd433b9f468dd4563ddf316a143eb37c7e6532ecf569e04bb25
+PKG_SOURCE_URL:=https://github.com/EmilyCSh/firmware_qca-wireless.git
+PKG_SOURCE_DATE:=2026-12-28
+PKG_SOURCE_VERSION:=902732164a8ba3c5db0409b53fbf9f54bafbf0c2
+PKG_MIRROR_HASH:=skip
 PKG_FLAGS:=nonshared
 
 include $(INCLUDE_DIR)/package.mk
@@ -44,6 +44,7 @@ ALLWIFIBOARDS:= \
 	cmcc_mr3000d-ci \
 	cmcc_rm2-6 \
 	compex_wpq873 \
+	cudy_ap11000 \
 	dynalink_dl-wrx36 \
 	edgecore_eap102 \
 	edimax_cax1800 \
@@ -272,6 +273,7 @@ $(eval $(call generate-ipq-wifi-package,cambiumnetworks_xe34,Cambium Networks XE
 $(eval $(call generate-ipq-wifi-package,cmcc_mr3000d-ci,CMCC MR3000D-CI))
 $(eval $(call generate-ipq-wifi-package,cmcc_rm2-6,CMCC RM2-6))
 $(eval $(call generate-ipq-wifi-package,compex_wpq873,Compex WPQ-873))
+$(eval $(call generate-ipq-wifi-package,cudy_ap11000,Cudy AP11000))
 $(eval $(call generate-ipq-wifi-package,dynalink_dl-wrx36,Dynalink DL-WRX36))
 $(eval $(call generate-ipq-wifi-package,edgecore_eap102,Edgecore EAP102))
 $(eval $(call generate-ipq-wifi-package,edimax_cax1800,Edimax CAX1800))
