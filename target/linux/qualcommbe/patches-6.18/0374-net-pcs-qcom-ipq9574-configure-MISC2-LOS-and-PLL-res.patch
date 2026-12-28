@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Emily <info@emy.sh>
+Date: Mon, 28 Dec 2026 18:08:00 +0100
+Subject: [PATCH] net: pcs: qcom-ipq9574: reset MISC2, LOS and PLL for 10GBASER
+
+Signed-off-by: Emily <info@emy.sh>
+---
+--- a/drivers/net/pcs/pcs-qcom-ipq9574.c
++++ b/drivers/net/pcs/pcs-qcom-ipq9574.c
+@@ -387,7 +387,8 @@
+ 			goto err_clk;
+ 	}
+ 
+-	if (interface == PHY_INTERFACE_MODE_USXGMII)
++	if (interface == PHY_INTERFACE_MODE_USXGMII ||
++	    interface == PHY_INTERFACE_MODE_10GBASER)
+ 		misc2 = PCS_MISC2_MODE_USXGMII;
+ 
+ 	if (misc2) {
+@@ -398,8 +399,9 @@
+ 			goto err_clk;
+ 	}
+ 
+-	/* Link detection is in-band; there is no SFP LOS input here */
+-	if (interface == PHY_INTERFACE_MODE_USXGMII) {
++	/* Link detection is in-band; SFP LOS is handled via GPIO by sfp driver */
++	if (interface == PHY_INTERFACE_MODE_USXGMII ||
++	    interface == PHY_INTERFACE_MODE_10GBASER) {
+ 		ret = regmap_update_bits(qpcs->regmap, PCS_LINK_DETECT,
+ 					 PCS_DETECT_LOS_FROM_SFP, 0);
+ 		if (ret)
+@@ -419,7 +421,8 @@
+ 	}
+ 
+ 	/* PCS PLL reset */
+-	if (interface == PHY_INTERFACE_MODE_USXGMII) {
++	if (interface == PHY_INTERFACE_MODE_USXGMII ||
++	    interface == PHY_INTERFACE_MODE_10GBASER) {
+ 		/* Program the whole register: the analog enables must not
+ 		 * be left at their power-on state.
+ 		 */
