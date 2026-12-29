@@ -7,7 +7,7 @@ Signed-off-by: Emily <info@emy.sh>
 ---
 --- a/arch/arm64/boot/dts/qcom/ipq5332.dtsi
 +++ b/arch/arm64/boot/dts/qcom/ipq5332.dtsi
-@@ -155,6 +155,54 @@
+@@ -155,6 +155,42 @@
  
  			hwlocks = <&tcsr_mutex 3>;
  		};
@@ -20,18 +20,6 @@ Signed-off-by: Emily <info@emy.sh>
 +
 +		m3_dump: m3-dump@4cc00000 {
 +			reg = <0x0 0x4cc00000 0x0 0x100000>;
-+			no-map;
-+			status = "disabled";
-+		};
-+
-+		q6_etr_region: q6-etr-dump@4cd00000 {
-+			reg = <0x0 0x4cd00000 0x0 0x100000>;
-+			no-map;
-+			status = "disabled";
-+		};
-+
-+		q6_caldb_region: q6-caldb@4ce00000 {
-+			reg = <0x0 0x4ce00000 0x0 0x500000>;
 +			no-map;
 +			status = "disabled";
 +		};
@@ -62,7 +50,7 @@ Signed-off-by: Emily <info@emy.sh>
  	};
  
  	soc@0 {
-@@ -644,6 +692,155 @@
+@@ -644,6 +680,155 @@
  			};
  		};
  

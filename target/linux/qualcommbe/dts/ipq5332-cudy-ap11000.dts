@@ -216,14 +216,6 @@
 	status = "okay";
 };
 
-&q6_caldb_region {
-	status = "okay";
-};
-
-&q6_etr_region {
-	status = "okay";
-};
-
 &q6_region {
 	status = "okay";
 };
