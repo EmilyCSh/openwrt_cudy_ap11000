@@ -5,7 +5,7 @@ preinit_set_mac_address() {
 
 	case $(board_name) in
 	cudy,ap11000)
-		base_mac=$(mtd_get_mac_binary "bdinfo" 0xde00)
+		base_mac=$(get_mac_binary "$(find_mtd_chardev bdinfo)" 0xde00)
 		[ -n "$base_mac" ] && {
 			ip link set dev lan address "$base_mac"
 			ip link set dev sfp address "$(macaddr_add "$base_mac" 1)"

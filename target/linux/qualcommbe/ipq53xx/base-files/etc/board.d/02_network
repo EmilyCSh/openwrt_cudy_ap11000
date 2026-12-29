@@ -42,7 +42,7 @@ ipq53xx_setup_macs()
 
 	case "$board" in
 	cudy,ap11000)
-		label_mac=$(mtd_get_mac_binary "bdinfo" 0xde00)
+		label_mac=$(get_mac_binary "$(find_mtd_chardev bdinfo)" 0xde00)
 		[ -n "$label_mac" ] && ucidef_set_label_macaddr "$label_mac"
 		;;
 	esac
