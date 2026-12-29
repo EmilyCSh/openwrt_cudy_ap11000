@@ -1,0 +1,9 @@
+[ "$ACTION" = "add" ] || exit 0
+[ "$SUBSYSTEM" = "devcoredump" ] || exit 0
+
+dev="/sys${DEVPATH}"
+[ -f "${dev}/data" ] && [ -w "${dev}/data" ] || exit 0
+
+src="$(basename "$(readlink -f "${dev}/failing_device" 2>/dev/null)" 2>/dev/null)"
+echo 1 > "${dev}/data" 2>/dev/null && \
+	logger -t devcoredump "released ${src:-unknown} coredump"
