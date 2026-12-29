@@ -1,0 +1,34 @@
+[ "$ACTION" = "add" ] || exit 0
+
+. /lib/functions.sh
+
+set_irq_cpu() {
+	local irq="$1"
+	local cpu="$2"
+	[ -w "/proc/irq/${irq}/smp_affinity_list" ] && \
+		echo "$cpu" > "/proc/irq/${irq}/smp_affinity_list" 2>/dev/null
+}
+
+spread_irqs() {
+	local pattern="$1"
+	local cpu=1
+	local irq
+
+	for irq in $(awk -v pat="$pattern" '$0 ~ pat { sub(/:$/, "", $1); print $1 }' /proc/interrupts); do
+		set_irq_cpu "$irq" "$cpu"
+		cpu=$(( (cpu + 1) % 4 ))
+	done
+}
+
+case $(board_name) in
+cudy,ap11000)
+	case "$DEVPATH" in
+	*c000000.wifi*)
+		spread_irqs 'reo2host-destination-ring|wbm2host-tx-completions-ring|rxdma2host-monitor-destination'
+		;;
+	*0001:01:00.0*)
+		spread_irqs 'DP_EXT_IRQ'
+		;;
+	esac
+	;;
+esac
