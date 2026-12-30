@@ -99,7 +99,9 @@
 };
 
 &mdio {
-	pinctrl-0 = <&mdio0_pins &mdio1_pins>;
+	clocks = <&gcc GCC_MDIO_AHB_CLK>, <&pcs0 0>;
+	clock-names = "gcc_mdio_ahb_clk", "pcs0";
+	pinctrl-0 = <&mdio0_pins &mdio1_pins &phy0_reset_pins>;
 	pinctrl-names = "default";
 	status = "okay";
 
@@ -107,9 +109,13 @@
 		compatible = "ethernet-phy-id004d.d101";
 		reg = <28>;
 		reset-gpios = <&tlmm 51 GPIO_ACTIVE_LOW>;
-		reset-assert-us = <10000>;
-		reset-deassert-us = <50000>;
+		reset-assert-us = <100000>;
+		reset-deassert-us = <150000>;
 	};
+};
+
+&pcs0 {
+	qcom,uniphy-clkout-50mhz;
 };
 
 &pcie1 {
@@ -280,6 +286,13 @@
 			drive-strength = <8>;
 			bias-pull-up;
 		};
+	};
+
+	phy0_reset_pins: phy0-reset-state {
+		pins = "gpio51";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-pull-up;
 	};
 
 	pcie1_default: pcie1-default-state {

@@ -1,0 +1,89 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Emily <info@emy.sh>
+Date: Tue, 29 Dec 2026 23:12:00 +0100
+Subject: [PATCH] net: pcs: qcom-ipq9574: support 50MHz clkout at probe and full PLL reset for SGMII
+
+Signed-off-by: Emily <info@emy.sh>
+---
+--- a/drivers/net/pcs/pcs-qcom-ipq9574.c
++++ b/drivers/net/pcs/pcs-qcom-ipq9574.c
+@@ -420,36 +420,20 @@
+ 		msleep(100);
+ 	}
+ 
+-	/* PCS PLL reset */
+-	if (interface == PHY_INTERFACE_MODE_USXGMII ||
+-	    interface == PHY_INTERFACE_MODE_10GBASER) {
+-		/* Program the whole register: the analog enables must not
+-		 * be left at their power-on state.
+-		 */
+-		ret = regmap_write(qpcs->regmap, PCS_PLL_RESET,
+-				   PCS_PLL_RESET_ASSERT);
+-		if (ret)
+-			goto err_clk;
+-
+-		msleep(100);
+-		ret = regmap_write(qpcs->regmap, PCS_PLL_RESET,
+-				   PCS_PLL_RESET_RELEASE);
+-		if (ret)
+-			goto err_clk;
++	/* Program the whole PCS_PLL_RESET register for all modes: on a cold
++	 * boot from NAND without U-Boot Ethernet init, the analog enables
++	 * would otherwise remain at their power-on disabled state.
++	 */
++	ret = regmap_write(qpcs->regmap, PCS_PLL_RESET, PCS_PLL_RESET_ASSERT);
++	if (ret)
++		goto err_clk;
+ 
+-		msleep(100);
+-	} else {
+-		ret = regmap_clear_bits(qpcs->regmap, PCS_PLL_RESET,
+-					PCS_ANA_SW_RESET);
+-		if (ret)
+-			goto err_clk;
++	msleep(100);
++	ret = regmap_write(qpcs->regmap, PCS_PLL_RESET, PCS_PLL_RESET_RELEASE);
++	if (ret)
++		goto err_clk;
+ 
+-		fsleep(20000);
+-		ret = regmap_set_bits(qpcs->regmap, PCS_PLL_RESET,
+-				      PCS_ANA_SW_RESET);
+-		if (ret)
+-			goto err_clk;
+-	}
++	msleep(100);
+ 
+ 	/* Wait for calibration completion */
+ 	ret = regmap_read_poll_timeout(qpcs->regmap, PCS_CALIBRATION,
+@@ -477,6 +461,14 @@
+ 				      PCS_CLKOUT_50M_DIV2_SEL);
+ 		if (ret)
+ 			return ret;
++	} else if (of_property_read_bool(qpcs->dev->of_node,
++					 "qcom,uniphy-clkout-50mhz")) {
++		ret = regmap_update_bits(qpcs->regmap, PCS_CLKOUT_50M_CTRL,
++					 PCS_CLKOUT_50M_25M_EN |
++					 PCS_CLKOUT_50M_DIV2_SEL,
++					 PCS_CLKOUT_50M_25M_EN);
++		if (ret)
++			return ret;
+ 	}
+ 
+ 	/* Configure the RX and TX clock to NSSCC as 125M or 312.5M based
+@@ -1186,6 +1178,15 @@
+ 		return dev_err_probe(dev, PTR_ERR(qpcs->soft_rstc),
+ 				     "Failed to get uniphy soft reset\n");
+ 
++	if (of_property_read_bool(dev->of_node, "qcom,uniphy-clkout-50mhz")) {
++		ret = regmap_update_bits(qpcs->regmap, PCS_CLKOUT_50M_CTRL,
++					 PCS_CLKOUT_50M_25M_EN |
++					 PCS_CLKOUT_50M_DIV2_SEL,
++					 PCS_CLKOUT_50M_25M_EN);
++		if (ret)
++			return ret;
++	}
++
+ 	ret = ipq_pcs_clk_register(qpcs);
+ 	if (ret)
+ 		return ret;
