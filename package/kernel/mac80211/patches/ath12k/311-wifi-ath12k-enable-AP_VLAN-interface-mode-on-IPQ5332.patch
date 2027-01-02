@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Emily <info@emy.sh>
+Date: Sat, 2 Jan 2027 20:40:00 +0100
+Subject: [PATCH] wifi: ath12k: enable AP_VLAN interface mode on IPQ5332
+
+Signed-off-by: Emily <info@emy.sh>
+---
+ drivers/net/wireless/ath/ath12k/wifi7/hw.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+--- a/drivers/net/wireless/ath/ath12k/wifi7/hw.c
++++ b/drivers/net/wireless/ath/ath12k/wifi7/hw.c
+@@ -661,7 +661,8 @@ static const struct ath12k_hw_params ath
+ 
+ 		.interface_modes = BIT(NL80211_IFTYPE_STATION) |
+ 				   BIT(NL80211_IFTYPE_AP) |
+-				   BIT(NL80211_IFTYPE_MESH_POINT),
++				   BIT(NL80211_IFTYPE_MESH_POINT) |
++				   BIT(NL80211_IFTYPE_AP_VLAN),
+ 		.supports_monitor = true,
+ 
+ 		.idle_ps = false,
